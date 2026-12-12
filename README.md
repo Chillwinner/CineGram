@@ -1,90 +1,205 @@
 <div align="center">
 
-# CineGram
+# ✈️ CineGram
 
-### Standalone FastAPI Telegram Bridge for [CineVec](https://github.com/Chillwinner/Cinevec)
+### Official Telegram Media Collector & Bot Search Plugin for [CineVec](https://github.com/Chillwinner/Cinevec)
 
-**Telegram is an infinite cloud drive — until you try to find that one 10-second clip from six months ago.**
-CineGram streams photos and up-to-4GB videos from your Telegram channels & groups into **CineVec** with **Zero-Retention**, so you can search them semantically in 3D and jump straight back to the original `t.me` message.
+**Browse Telegram chats, stream thumbnails, download with 8–16 parallel Go threads, and search your library in 3D Cinema — with zero extra web servers or ports.**
 
-**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
+🌐 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 
-[![CineVec Core](https://img.shields.io/badge/Core-CineVec%20%2Fapi%2Fv1-E06A3E?style=for-the-badge)](https://github.com/Chillwinner/Cinevec)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Lightweight%20Web%20UI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Telethon](https://img.shields.io/badge/MTProto-Telethon%20(Up%20to%204GB)-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://docs.telethon.dev/)
-[![Bot API](https://img.shields.io/badge/Telegram-Optional%20Bot%20Search-111111?style=for-the-badge&logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
+[![GitHub Stars](https://img.shields.io/github/stars/Chillwinner/CineGram?style=for-the-badge&logo=github&color=D4A853)](https://github.com/Chillwinner/CineGram/stargazers)
+[![Release Build](https://img.shields.io/github/actions/workflow/status/Chillwinner/CineGram/release.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=Release%20Build)](https://github.com/Chillwinner/CineGram/actions)
+[![Latest Release](https://img.shields.io/github/v/release/Chillwinner/CineGram?style=for-the-badge&color=D4A853)](https://github.com/Chillwinner/CineGram/releases/latest)
+[![Go 1.27](https://img.shields.io/badge/Go-1.27%20Single%20Binary-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
+[![Platforms](https://img.shields.io/badge/Platforms-Win%20%7C%20Linux%20%7C%20macOS-111111?style=for-the-badge)](https://github.com/Chillwinner/CineGram/releases/latest)
+[![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
 
-[What It Does](#what-cinegram-does) • [Why CineGram](#why-cinegram-beats-typical-telegram-archivers) • [Companion Core](#companion-core-cinevec) • [Extend & Swap](#extending-or-swapping-components) • [Quickstart](#quickstart-deployment)
+[🚀 One-Click Install](#-installation--quick-start) • [✨ Features](#-key-features) • [🖼️ Gallery](#️-visual-showcase) • [🤖 Bot Search](#-optional-telegram-bot-search) • [⚙️ Configuration](#️-configuration-reference) • [🧱 Architecture](#-architecture)
+
+<br />
+
+<img src="docs/assets/demo.gif" alt="CineGram Marketplace Install, QR Sign-In, Concurrent 8-Thread Download & 3D Search Demo" width="100%" />
+
+<sub><i>Recorded with synthetic demo channels &amp; copyright-free sports media: One-click Marketplace install → QR sign-in → progressive thumbnail streaming &amp; multi-select → 8-thread download while browsing another channel → instant 3D Cinema search in CineVec.</i></sub>
 
 </div>
 
 ---
 
-## What CineGram Does
+## ✨ Key Features
 
-**CineGram** is an independent FastAPI microservice that connects Telegram channels, groups, and private chats to **[CineVec](https://github.com/Chillwinner/Cinevec)** purely via `/api/v1/*` + Bearer API Token — zero database coupling, zero bloat.
-
-- **4 Independent Modes (Nothing Mandatory)**: Run **Web-only**, **Bot-only**, **MTProto-only**, or **Dual** mode. Neither a Bot token nor a Telegram user login is forced on you — configure or hot-toggle either anytime inside the built-in Web Console (`http://127.0.0.1:8018/`).
-- **Selective Ingestion**: Combine per-group **filter rules** (media type, min/max MB, video duration, include/exclude keywords, lookback days) with a **Web thumbnail browser** that lets you cherry-pick individual messages without ever downloading unchecked videos.
-- **Built-In Semantic & Lexical Search Console**: Search CineVec by visual meaning or fuzzy tag/caption match right inside CineGram's Web UI or via optional Telegram Bot (`/s`, `/m`, or drop an image).
-
----
-
-## Why CineGram Beats Typical Telegram Archivers
-
-| Feature | Typical Telegram Dumpers | CineGram |
-| :--- | :--- | :--- |
-| **Disk Usage** | Downloads terabytes of MP4s forever until your SSD cries. | **Zero-Retention + Double Backpressure**: streams media to CineVec (`store_original=false`), deletes local temp files immediately, and auto-pauses when disk free space or CineVec's preprocess queue hits your threshold. |
-| **Multi-File Albums** | Only the 1st photo gets the caption; items 2–10 lose all context and `#tags`. | **Media Group Caption & `#tag` Inheritance**: automatically propagates the album's caption and `#hashtags` to every sibling file — even when cherry-picking a single photo! |
-| **Dead Links & Private Shifts** | Stale links rot silently when a group renames or goes private. | **Scheduled Availability Watcher**: detects `@username` renames, public→private transitions (auto-migrating links to `t.me/c/...`), kicked chats, and deleted messages (`lifecycle="source_invalid"`). |
-| **Duplicate Protection** | Clicking backfill twice creates duplicate junk. | **4-Layer Dedup**: concurrent backfill lock + cursor resume + local `(chat_id, message_id)` & `file_unique_id` + remote CineVec `ref_id` lookup. |
-| **No Auto-Spam** | Scrapes every chat in your account on startup. | **Opt-In Only**: added groups default to `disabled`; nothing is listened to until you explicitly enable it. |
-
----
-
-## Companion Core: CineVec
-
-CineGram is the official Telegram plugin for **[CineVec](https://github.com/Chillwinner/Cinevec)** — the self-hosted multimodal media search engine with a Three.js 3D Screening Room, EmbeddingGemma 2 / Chinese-CLIP, and Milvus Lite / REST v2.
-
-- **Main Repository**: [https://github.com/Chillwinner/Cinevec](https://github.com/Chillwinner/Cinevec)
-- **Integration Contract**: Strictly HTTP `/api/v1/*` with a Bearer API token created in CineVec **Settings → Plugin API Tokens**.
-
----
-
-## Extending or Swapping Components
-
-Do you need to write code to customize CineGram? **Usually no — and when you do, the boundaries are clean:**
-
-### 1. Zero-Code Switches (`.env` or Web Console)
-- Switch between **Bot API**, **MTProto (Telethon)**, or **Both** with hot-reload from `http://127.0.0.1:8018/`.
-- Toggle **Zero-Retention (`store_original=false`)** vs **S3 Hosted (`store_original=true`)** or automatic **Private Backup Channel** per group.
-- Adjust disk/queue backpressure, filter rules, and auto-exclude retention days at runtime.
-
-### 2. Swapping the Telegram Library or Target Backend
-- **Replace Telethon with Pyrogram/Kurigram or a custom probe**: implement the 2-method `TelegramInspector` `Protocol` in [`src/tg_plugin/models.py`](src/tg_plugin/models.py) (`probe_chat`, `probe_messages`) and pass it to `create_plugin_app(..., inspector=...)` in [`src/tg_plugin/app.py`](src/tg_plugin/app.py).
-- **Point to another retrieval backend**: swap or subclass `CineVecClient` in [`src/tg_plugin/cinevec_client.py`](src/tg_plugin/cinevec_client.py) and inject it via `create_plugin_app(..., cinevec=...)` — deduplication, album propagation, backpressure, and the Web UI keep working untouched.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧩 Zero Extra Ports · Native CineVec Integration</h3>
+      <p>No separate frontend, no extra Docker container, and no exposed ports. Installing <b>CineGram</b> from CineVec's Plugin Marketplace dynamically mounts a native <code>CineGram</code> tab in the top navigation bar — disable or uninstall and it disappears cleanly.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>⚡ Built-in 8–16 Thread Go MTProto Downloader</h3>
+      <p>Compiled into a single zero-dependency Go binary powered by <code>gotd/td</code>. Videos automatically use <b>8–16 parallel chunk threads</b> while small photos use fast single-thread pulls — no external downloader setup required.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔀 Multiplexed Hub · Browse While Downloading</h3>
+      <p><b>Scan QR once</b> and reuse one persistent MTProto connection via an auto-managed loopback Hub. Stream thumbnails 1-by-1 and switch between channels <b>mid-download</b> without blocking or dropping your Telegram session.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🪶 Zero-Retention Link Mode or Full Archive</h3>
+      <p>Defaults to <b>Zero-Retention mode</b>: imports covers, keyframe embeddings, and original <code>t.me</code> references without filling your hard drive. Need full offline copies? Flip one switch in Advanced Settings to archive originals into CineVec storage.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📦 Direct Links &amp; Telegram Desktop Export Import</h3>
+      <p>Paste one or more <code>t.me/...</code> message links for instant grabbing, sync the last 7/30/90 days or full history, or import an offline <b>Telegram Desktop export folder</b> (<code>result.json</code>) with automatic deduplication.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🤖 Optional ~15 MB Telegram Bot Search</h3>
+      <p>Add a Bot Token from <code>@BotFather</code> and click <b>Start Bot Search</b> to query your CineVec library right from your phone via <code>/s</code> (semantic), <code>/f</code> (person), and <code>/m</code> (hybrid). Idle RAM sits at ~15 MB; collector runs use 0 MB when idle.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Quickstart Deployment
+## 🖼️ Visual Showcase
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/marketplace-install.png" alt="One-Click Marketplace Install in CineVec" />
+      <br />
+      <sub><b>One-Click Marketplace Install</b> — Add <code>registry.json</code> once; CineGram mounts live into the top bar</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/workspace-browse-import.png" alt="CineGram Workspace, Multi-Select & 8-Thread Download" />
+      <br />
+      <sub><b>Streaming Preview &amp; 8-Thread Import</b> — Always-visible checkboxes, duration badges &amp; concurrent browsing</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/export-link-import.png" alt="Telegram Desktop Export Importer" />
+      <br />
+      <sub><b>Offline Export &amp; Direct Link Grabber</b> — Import <code>result.json</code> archives or paste <code>t.me/...</code> links</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/settings-bot-drawer.png" alt="CineGram Advanced Settings & Bot Configuration" />
+      <br />
+      <sub><b>Advanced Settings Drawer</b> — Proxy, download concurrency, zero-retention toggle &amp; Bot search</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🚀 Installation & Quick Start
+
+> **Prerequisite**: A running [CineVec](https://github.com/Chillwinner/Cinevec) instance (`v2.0+`, Docker or local install on Windows, macOS, or Linux).
+
+### ⚡ Option A: One-Click Marketplace Install (Recommended)
+
+Works automatically on **Windows (`amd64`)**, **Linux / Docker (`amd64` & `arm64`)**, and **macOS (`arm64` & `amd64`)**.
+
+1. Open CineVec → go to **Settings → Plugin Center & Marketplace**.
+2. Paste this registry URL into **Add plugin registry URL** and click **Add Source**:
+   ```text
+   https://raw.githubusercontent.com/Chillwinner/CineGram/main/registry.json
+   ```
+3. Click **Install** on the **CineGram** card.
+4. Click the newly mounted **CineGram** tab in the top bar → click **Generate Login QR Code** → scan once in Telegram (*Settings → Devices → Link Desktop Device*).
+
+Done! Select any joined chat, click **Browse & Pick**, select media, and hit **Import Selected**.
+
+### 📦 Option B: Offline / Manual `.zip` Upload
+
+1. Download either `cinegram-universal.zip` (all 5 platforms) or your platform-specific `.zip` (e.g. `cinegram-windows-amd64.zip`, `cinegram-linux-amd64.zip`) from [**GitHub Releases**](https://github.com/Chillwinner/CineGram/releases/latest).
+2. Open CineVec → **Settings → Plugin Center** → click **Install Local `.zip`** and select the file.
+
+### 🛠️ Option C: Build from Source (Go 1.27+)
 
 ```bash
-# 1. Clone and install (Python 3.9+)
 git clone https://github.com/Chillwinner/CineGram.git
 cd CineGram
-python -m venv .venv
-source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -e .
+mkdir -p bin
 
-# 2. Start the standalone FastAPI service & lightweight Web Console (port 8018)
-python -m tg_plugin serve
+# Build for current OS (example: Linux amd64)
+CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/cinegram-core-linux-amd64 ./cmd/cinegram-core
+zip -r cinegram-local.zip manifest.json bin/
 ```
 
-Open **http://127.0.0.1:8018/** (Swagger docs at `/docs`):
-1. Open **Settings (凭据与策略配置)** and paste your **CineVec API Token** (`pica_...`).
-2. *(Optional)* Paste a **Telegram Bot Token** and click Save — the Bot hot-starts immediately for search & channel forwards (≤ 20 MB).
-3. *(Optional)* For **history backfill, 2GB–4GB videos, Web thumbnail cherry-picking, and message-level deletion checks**, fill in `TG_API_ID` & `TG_API_HASH` (from [my.telegram.org](https://my.telegram.org)) and run once:
-   ```bash
-   python -m tg_plugin login
-   ```
-4. *(Optional)* Run tests: `pytest -q`.
+For Windows (`PowerShell`):
+```powershell
+New-Item -ItemType Directory -Force bin | Out-Null
+go build -ldflags="-s -w" -o bin\cinegram-core.exe .\cmd\cinegram-core
+Compress-Archive -Path manifest.json, bin -DestinationPath cinegram-windows-amd64.zip -Force
+```
+
+---
+
+## 🤖 Optional Telegram Bot Search
+
+Search your self-hosted CineVec media library directly from Telegram on mobile or desktop:
+
+1. Create a private bot via `@BotFather` and copy the Bot Token.
+2. In CineVec → **CineGram → Advanced**, paste the token into **Telegram Bot Token** and click **Save Settings**.
+3. Click **Start Bot Search** in the top toolbar.
+4. Send `/start` to your bot — by default, CineGram automatically binds to the first user who sends `/start` so nobody else can query your library.
+
+| Command | Description | Example |
+| :--- | :--- | :--- |
+| `/s <query>` | Semantic visual search across photos & videos | `/s sunset surfing wave` |
+| `/f <name>` | Search by clustered person name | `/f Alex` |
+| `/m <name> \| <query>` | Hybrid person + scene search | `/m Alex \| basketball dunk` |
+
+---
+
+## ⚙️ Configuration Reference
+
+All everyday actions work out of the box with zero configuration. Power options live under **CineGram → Advanced**:
+
+| Setting | Default | Description |
+| :--- | :--- | :--- |
+| **Network Proxy** | *(empty)* | Optional `socks5://127.0.0.1:7890` or `http://...` proxy (also auto-detects Windows system proxy). |
+| **Download Concurrency** | `8` | Parallel MTProto chunk threads for videos (recommended `4–12`; photos/small files automatically use `1` thread). |
+| **Store Original Files** | `Off` | Off = Zero-Retention link mode (saves disk space). On = stores full downloaded originals inside CineVec storage. |
+| **Protected Space** | `Off` | Automatically marks imported media as protected (visible only when CineVec Protected Space is unlocked). |
+| **Minimum Image Size (KB)** | `10` | Filters out stickers and tiny icons during bulk sync (explicitly selected items are never skipped). |
+| **Default Tags** | *(empty)* | Comma-separated tags automatically attached to every imported item. |
+| **Telegram Bot Token** | *(empty)* | Enables the optional lightweight Bot search daemon. |
+| **Custom TG API ID / Hash** | *(built-in)* | Optional. Uses standard built-in desktop client credentials when blank; supply your own from [my.telegram.org](https://my.telegram.org) if preferred. |
+
+---
+
+## 🧱 Architecture
+
+```mermaid
+flowchart LR
+    UI["CineVec Web UI\n(Mounted CineGram Tab)"] -->|REST / Polling| Host["CineVec Backend\n(Plugin Host Service)"]
+    Host -->|"NDJSON stdin/stdout\n(Scoped API Token)"| Core["cinegram-core\n(Single Go Binary)"]
+    Core -->|"Loopback IPC\n(15m Idle Auto-Stop)"| Hub["Multiplexed MTProto Hub\n(gotd/td · Single Session)"]
+    Hub <-->|"Concurrent Browse\n+ 8-16 Thread Chunks"| TG["Telegram DC"]
+    Core -->|"Streaming Multipart\n/api/v1/imports"| Host
+    Bot["Optional Bot Daemon\n(~15 MB RAM)"] -.->|"/s · /f · /m"| Host
+```
+
+- **Zero extra ports**: Communicates with CineVec strictly via `stdin`/`stdout` NDJSON and an auto-issued scoped Bearer token.
+- **Process isolation & crash resilience**: The background MTProto Hub shares one Telegram session safely across concurrent `list_media` previews and `download_import` streams, and automatically shuts down after 15 minutes of inactivity to free memory.
+
+---
+
+## 🛡️ Privacy & Compliance
+
+- **100% Local-First**: Your Telegram session file and caches stay exclusively inside CineVec's isolated plugin data directory (`backend/data/plugins/_data/cinegram/`). Zero telemetry, zero third-party relays.
+- **Zero Persistent Preview Clutter**: Thumbnail previews live strictly in browser memory and disappear when you refresh the page.
+- **Compliance**: CineGram is a neutral personal media archival utility. Users are solely responsible for respecting copyright laws, privacy, and the [Telegram Terms of Service](https://telegram.org/tos).
+
+---
+
+<div align="center">
+
+Built for [**CineVec**](https://github.com/Chillwinner/Cinevec) · Released under the [MIT License](LICENSE)
+
+</div>

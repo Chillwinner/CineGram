@@ -1,0 +1,105 @@
+{
+  "id": "cinegram",
+  "name": "CineGram",
+  "version": "2.0.0",
+  "description": "Single-binary Go Telegram media collector & Bot search plugin for CineVec — built-in multi-threaded MTProto downloader, multiplexed preview hub, and zero extra ports.",
+  "runtime": "binary",
+  "capabilities": ["ingest", "resolver", "daemon"],
+  "nav_entry": {
+    "label": "CineGram",
+    "icon": "paper-plane"
+  },
+  "workspace": "collector",
+  "entry": {
+    "windows_amd64": "bin/cinegram-core.exe",
+    "linux_amd64": "bin/cinegram-core-linux-amd64",
+    "linux_arm64": "bin/cinegram-core-linux-arm64",
+    "darwin_arm64": "bin/cinegram-core-darwin-arm64",
+    "darwin_amd64": "bin/cinegram-core-darwin-amd64"
+  },
+  "config_schema": [
+    {
+      "key": "proxy_url",
+      "label": "Network Proxy (SOCKS5 / HTTP)",
+      "type": "string",
+      "placeholder": "socks5://127.0.0.1:7890",
+      "help": "Optional: local proxy URL if direct Telegram access is restricted.",
+      "group": "advanced"
+    },
+    {
+      "key": "download_threads",
+      "label": "Multi-Threaded Download Concurrency",
+      "type": "number",
+      "default": 8,
+      "help": "Built-in Go parallel chunk threads for videos (recommended 4-12; use 4 on low-spec hardware).",
+      "group": "advanced"
+    },
+    {
+      "key": "store_original",
+      "label": "Store Original Files in CineVec Storage (off = zero-retention link mode)",
+      "type": "boolean",
+      "default": false,
+      "help": "Off by default: writes only covers, keyframe embeddings, and original Telegram links to save disk space.",
+      "group": "advanced"
+    },
+    {
+      "key": "default_private",
+      "label": "Import into Protected Space by Default",
+      "type": "boolean",
+      "default": false,
+      "help": "Visible only when Protected Space is unlocked; automatically marks imported media as protected.",
+      "group": "advanced"
+    },
+    {
+      "key": "min_file_kb",
+      "label": "Minimum Image Size Filter (KB)",
+      "type": "number",
+      "default": 10,
+      "help": "Automatically skips stickers and tiny thumbnails during bulk sync (explicitly selected items are never skipped).",
+      "group": "advanced"
+    },
+    {
+      "key": "default_tags",
+      "label": "Default Tags (comma-separated)",
+      "type": "string",
+      "placeholder": "telegram, clips",
+      "group": "advanced"
+    },
+    {
+      "key": "bot_token",
+      "label": "Telegram Bot Token (optional, for in-Telegram search)",
+      "type": "password",
+      "placeholder": "Token from @BotFather",
+      "help": "Paste your token and click 'Start Bot Search' to query CineVec from Telegram using /s, /f, and /m.",
+      "group": "advanced"
+    },
+    {
+      "key": "bot_allowed_user_id",
+      "label": "Allowed Bot User ID (leave blank to auto-bind on first /start)",
+      "type": "string",
+      "placeholder": "Auto-bind on first /start",
+      "group": "advanced"
+    },
+    {
+      "key": "tg_api_id",
+      "label": "Custom Telegram API ID (optional, uses built-in default if blank)",
+      "type": "string",
+      "placeholder": "Leave blank for built-in default",
+      "group": "advanced"
+    },
+    {
+      "key": "tg_api_hash",
+      "label": "Custom Telegram API Hash (optional, uses built-in default if blank)",
+      "type": "password",
+      "placeholder": "Leave blank for built-in default",
+      "group": "advanced"
+    }
+  ],
+  "actions": [
+    { "id": "auth_status", "label": "Check Login Status", "async": false },
+    { "id": "list_chats", "label": "Load Chat List", "async": false },
+    { "id": "list_media", "label": "Browse & Preview Media", "async": false, "ui_hint": "select_list" },
+    { "id": "download_import", "label": "Multi-Threaded Import", "async": true },
+    { "id": "download_links", "label": "Direct Link Grab", "async": true }
+  ]
+}
