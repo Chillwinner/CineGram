@@ -117,24 +117,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main
-          git checkout main
-          python3 - <<'PY'
-          import json, os
-          path = "registry.json"
-          with open(path, "r", encoding="utf-8") as f:
-              data = json.load(f)
-          repo = os.environ["REPO"]
-          ver = os.environ["VERSION"]
-          sha = os.environ["UNIVERSAL_SHA"]
-          for p in data.get("plugins", []):
-              if p.get("id") == "cinegram":
-                  p["version"] = ver
-                  p["download_url"] = f"https://github.com/{repo}/releases/latest/download/cinegram-universal.zip"
-                  p["sha256"] = sha
-          with open(path, "w", encoding="utf-8") as f:
-              json.dump(data, f, ensure_ascii=False, indent=2)
-              f.write("\n")
-          PY
+          git checkout -B main origin/main
+          python3 -c 'import json, os; d = json.load(open("registry.json", encoding="utf-8")); url = "https://github.com/" + os.environ["REPO"] + "/releases/latest/download/cinegram-universal.zip"; [p.update({"version": os.environ["VERSION"], "download_url": url, "sha256": os.environ["UNIVERSAL_SHA"]}) for p in d.get("plugins", []) if p.get("id") == "cinegram"]; f = open("registry.json", "w", encoding="utf-8"); json.dump(d, f, ensure_ascii=False, indent=2); f.write("\n"); f.close()'
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet registry.json; then
