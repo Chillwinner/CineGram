@@ -198,8 +198,16 @@ flowchart LR
 
 ---
 
+## 🤝 Community & Acknowledgments
+
+[![LINUX DO](https://img.shields.io/badge/Community-LINUX_DO-111827?style=flat-square)](https://linux.do/)
+
+This project endorses and supports the open-source sharing spirit of the [**LINUX DO**](https://linux.do/) community.
+
+---
+
 <div align="center">
 
-Built for [**CineVec**](https://github.com/Chillwinner/Cinevec) · Released under the [MIT License](LICENSE)
+Built for [**CineVec**](https://github.com/Chillwinner/Cinevec) · Supported by [**LINUX DO**](https://linux.do/) · Released under the [MIT License](LICENSE)
 
 </div>
