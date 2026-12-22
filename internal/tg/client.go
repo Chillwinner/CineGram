@@ -607,6 +607,22 @@ func extractTags(caption string, defaults []string) []string {
 	return out
 }
 
+// cleanDescription strips extracted #hashtags and cleans redundant blank lines so the remaining
+// prose paragraph is stored cleanly as the asset's plot/description for semantic search.
+func cleanDescription(raw string) string {
+	stripped := hashtagRe.ReplaceAllString(raw, "")
+	lines := strings.Split(strings.ReplaceAll(stripped, "\r\n", "\n"), "\n")
+	var out []string
+	for _, line := range lines {
+		cleaned := strings.Join(strings.Fields(line), " ")
+		cleaned = strings.TrimSpace(cleaned)
+		if cleaned != "" {
+			out = append(out, cleaned)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
 func (s *SessionClient) ListMedia(ctx context.Context, chatID, mediaType string, limit int, offsetID int) (map[string]any, error) {
 	if limit <= 0 || limit > 80 {
 		limit = 24
@@ -748,10 +764,18 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 	return s.run(ctx, func(ctx context.Context, client *telegram.Client) error {
 		protocol.EmitProgressCtx(ctx, 0.05, "正在获取消息列表...")
 		var targetMsgs []*tg.Message
+		var allContextMsgs []*tg.Message
 		if len(msgIDs) > 0 {
+			// Also fetch immediate neighbor IDs (id-1, id+1) so album captions or a preceding text intro are preserved
+			fetchSet := make(map[int]bool, len(msgIDs)*3)
 			var ids []tg.InputMessageClass
 			for _, id := range msgIDs {
-				ids = append(ids, &tg.InputMessageID{ID: id})
+				for _, cand := range []int{id - 1, id, id + 1} {
+					if cand > 0 && !fetchSet[cand] {
+						fetchSet[cand] = true
+						ids = append(ids, &tg.InputMessageID{ID: cand})
+					}
+				}
 			}
 			var msgs []tg.MessageClass
 			if entry.Kind == "channel" {
@@ -789,8 +813,11 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 				wantID[id] = true
 			}
 			for _, mc := range msgs {
-				if m, ok := mc.(*tg.Message); ok && wantID[m.ID] {
-					targetMsgs = append(targetMsgs, m)
+				if m, ok := mc.(*tg.Message); ok {
+					allContextMsgs = append(allContextMsgs, m)
+					if wantID[m.ID] {
+						targetMsgs = append(targetMsgs, m)
+					}
 				}
 			}
 		} else {
@@ -845,9 +872,15 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 			}
 		}
 
-		// Group captions by album GroupedID so all items in a media group inherit the album caption/hashtags!
+		if len(allContextMsgs) == 0 {
+			allContextMsgs = targetMsgs
+		}
+
+		// Group captions by album GroupedID and index neighbor plain-text messages (e.g. text intro right before video)
 		albumCaptions := make(map[int64]string)
-		for _, m := range targetMsgs {
+		msgByID := make(map[int]*tg.Message, len(allContextMsgs))
+		for _, m := range allContextMsgs {
+			msgByID[m.ID] = m
 			if m.GroupedID != 0 && strings.TrimSpace(m.Message) != "" {
 				albumCaptions[m.GroupedID] = m.Message
 			}
@@ -969,16 +1002,25 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 				_ = os.Remove(outPath)
 				continue
 			}
-			caption := it.msg.Message
+			caption := strings.TrimSpace(it.msg.Message)
 			if caption == "" && it.msg.GroupedID != 0 {
-				caption = albumCaptions[it.msg.GroupedID]
+				caption = strings.TrimSpace(albumCaptions[it.msg.GroupedID])
+			}
+			if caption == "" {
+				// Fallback to immediately preceding plain-text message within 120s (common channel intro + video pattern)
+				if prev, ok := msgByID[it.msg.ID-1]; ok && prev.Media == nil && strings.TrimSpace(prev.Message) != "" {
+					dt := it.msg.Date - prev.Date
+					if dt >= -10 && dt <= 120 {
+						caption = strings.TrimSpace(prev.Message)
+					}
+				}
 			}
 			meta := cinevec.ImportMeta{
 				RelativePath:    it.title,
 				DisplayName:     it.title,
 				RefID:           it.refID,
 				SourceURL:       messageSourceURL(entry, it.msg.ID),
-				Description:     caption,
+				Description:     cleanDescription(caption),
 				Tags:            extractTags(caption, s.Cfg.DefaultTags),
 				PluginID:        s.Cfg.PluginID,
 				StoreOriginal:   s.Cfg.StoreOriginal,

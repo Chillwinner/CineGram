@@ -1,7 +1,7 @@
 {
   "id": "cinegram",
   "name": "CineGram",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Single-binary Go Telegram media collector & Bot search plugin for CineVec — built-in multi-threaded MTProto downloader, multiplexed preview hub, and zero extra ports.",
   "runtime": "binary",
   "capabilities": ["ingest", "resolver", "daemon"],

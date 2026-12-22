@@ -198,6 +198,14 @@ flowchart LR
 
 ---
 
+## 📝 Changelog
+
+### 2026/12/22 (`v2.0.1`)
+- **Clean Plot/Synopsis Extraction**: Automatically strips extracted `#hashtags` from message captions and stores the remaining prose cleanly into CineVec's `description` field for semantic plot search.
+- **Album & Preceding Text Inheritance**: When importing selected videos or direct `t.me/...` links, automatically fetches neighbor messages so videos without captions inherit their album caption or immediately preceding plain-text intro post (within 120s).
+
+---
+
 ## 🤝 Community & Acknowledgments
 
 [![LINUX DO](https://img.shields.io/badge/Community-LINUX_DO-111827?style=flat-square)](https://linux.do/)
