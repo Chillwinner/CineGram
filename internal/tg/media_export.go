@@ -359,7 +359,7 @@ func ImportDesktopExport(cfg protocol.Config, exportDir string, mediaType string
 			DisplayName:     it.relName,
 			RefID:           it.refID,
 			SourceURL:       fmt.Sprintf("https://t.me/c/%d/%s", exp.ID, strings.TrimPrefix(it.refID, fmt.Sprintf("tg:%d:", exp.ID))),
-			Description:     it.caption,
+			Description:     cleanDescription(it.caption),
 			Tags:            extractTags(it.caption, cfg.DefaultTags),
 			PluginID:        cfg.PluginID,
 			StoreOriginal:   cfg.StoreOriginal,
