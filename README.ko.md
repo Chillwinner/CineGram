@@ -97,7 +97,7 @@
 
 ## 🚀 설치 및 빠른 시작
 
-> **필수 조건**: [CineVec](https://github.com/Chillwinner/Cinevec) (`v2.0+`, Windows / macOS / Linux Docker)가 실행 중이어야 합니다.
+> **필수 조건**: [CineVec](https://github.com/Chillwinner/Cinevec) (`v1.0+`, Windows / macOS / Linux Docker)가 실행 중이어야 합니다.
 
 ### ⚡ 방법 A: 마켓플레이스 원클릭 설치 (권장)
 

@@ -97,7 +97,7 @@
 
 ## 🚀 安装与快速上手
 
-> **前置要求**：已运行 [CineVec](https://github.com/Chillwinner/Cinevec)（`v2.0+`，支持 Windows、macOS 与 Linux Docker）。
+> **前置要求**：已运行 [CineVec](https://github.com/Chillwinner/Cinevec)（`v1.0+`，支持 Windows、macOS 与 Linux Docker）。
 
 ### ⚡ 方式 A：通过 CineVec 插件市场一键安装（推荐）
 
@@ -195,7 +195,7 @@ flowchart LR
 
 ## 📝 更新日志
 
-### 2026/12/22（`v2.0.1`）
+### 2026/12/22（`v1.1`）
 - **标签与正文自动分离入库**：消息中的 `#标签` 自动存入 `tags`，剥离标签后剩下的纯净正文自动存入 CineVec 的「剧情/描述」字段并触发剧情语义向量化。
 - **支持相册与前置介绍文本自动继承**：勾选导入或 `t.me/...` 链接直抓时自动拉取相邻消息，无配文视频会自动继承同相册配文或紧邻前一条（120 秒内）纯文本介绍消息。
 

@@ -97,7 +97,7 @@
 
 ## 🚀 Installation & Quick Start
 
-> **Prerequisite**: A running [CineVec](https://github.com/Chillwinner/Cinevec) instance (`v2.0+`, Docker or local install on Windows, macOS, or Linux).
+> **Prerequisite**: A running [CineVec](https://github.com/Chillwinner/Cinevec) instance (`v1.0+`, Docker or local install on Windows, macOS, or Linux).
 
 ### ⚡ Option A: One-Click Marketplace Install (Recommended)
 
@@ -200,7 +200,7 @@ flowchart LR
 
 ## 📝 Changelog
 
-### 2026/12/22 (`v2.0.1`)
+### 2026/12/22 (`v1.1`)
 - **Clean Plot/Synopsis Extraction**: Automatically strips extracted `#hashtags` from message captions and stores the remaining prose cleanly into CineVec's `description` field for semantic plot search.
 - **Album & Preceding Text Inheritance**: When importing selected videos or direct `t.me/...` links, automatically fetches neighbor messages so videos without captions inherit their album caption or immediately preceding plain-text intro post (within 120s).
 

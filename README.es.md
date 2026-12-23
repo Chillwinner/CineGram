@@ -97,7 +97,7 @@
 
 ## 🚀 Instalación y Inicio Rápido
 
-> **Requisito**: Una instancia activa de [CineVec](https://github.com/Chillwinner/Cinevec) (`v2.0+` en Windows, macOS o Linux Docker).
+> **Requisito**: Una instancia activa de [CineVec](https://github.com/Chillwinner/Cinevec) (`v1.0+` en Windows, macOS o Linux Docker).
 
 ### ⚡ Opción A: Instalación en 1 Clic desde Marketplace (Recomendada)
 

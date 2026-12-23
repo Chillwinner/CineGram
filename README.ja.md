@@ -97,7 +97,7 @@
 
 ## 🚀 インストールとクイックスタート
 
-> **前提条件**: [CineVec](https://github.com/Chillwinner/Cinevec)（`v2.0+`、Windows / macOS / Linux Docker）が稼働していること。
+> **前提条件**: [CineVec](https://github.com/Chillwinner/Cinevec)（`v1.0+`、Windows / macOS / Linux Docker）が稼働していること。
 
 ### ⚡ 方法 A：マーケットプレイスからワンクリック導入（推奨）
 
