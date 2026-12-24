@@ -214,6 +214,32 @@ func main() {
 			"external_url": strField(payload, "locator"),
 			"play_url":     nil,
 		})
+	case "verify_sources":
+		rawItems, _ := payload["items"].([]any)
+		items := make([]tg.VerifyItemInput, 0, len(rawItems))
+		for _, el := range rawItems {
+			m, ok := el.(map[string]any)
+			if !ok {
+				continue
+			}
+			aid := strField(m, "asset_id")
+			rid := strField(m, "ref_id")
+			if aid == "" || rid == "" {
+				continue
+			}
+			items = append(items, tg.VerifyItemInput{
+				AssetID: aid,
+				RefID:   rid,
+				Locator: strField(m, "locator"),
+				Name:    strField(m, "name"),
+			})
+		}
+		res, err := client.VerifySources(ctx, items)
+		if err != nil {
+			protocol.EmitError(err.Error())
+			os.Exit(1)
+		}
+		protocol.EmitResult(res)
 	default:
 		protocol.EmitError("unsupported action: " + action)
 		os.Exit(1)

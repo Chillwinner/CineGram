@@ -100,6 +100,7 @@
     { "id": "list_chats", "label": "Load Chat List", "async": false },
     { "id": "list_media", "label": "Browse & Preview Media", "async": false, "ui_hint": "select_list" },
     { "id": "download_import", "label": "Multi-Threaded Import", "async": true },
-    { "id": "download_links", "label": "Direct Link Grab", "async": true }
+    { "id": "download_links", "label": "Direct Link Grab", "async": true },
+    { "id": "verify_sources", "label": "Verify Remote Sources", "async": false }
   ]
 }
