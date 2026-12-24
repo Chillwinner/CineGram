@@ -152,6 +152,10 @@ func EmitProgressCtx(ctx context.Context, progress float64, step string) {
 	emitCtx(ctx, map[string]any{"type": "progress", "progress": progress, "step": step})
 }
 
+func EmitPipelineCtx(ctx context.Context, data any) {
+	emitCtx(ctx, map[string]any{"type": "pipeline", "data": data})
+}
+
 func EmitLog(msg string) {
 	emit(map[string]any{"type": "log", "message": msg})
 }

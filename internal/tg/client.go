@@ -760,6 +760,10 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 	if threads < 1 {
 		threads = 8
 	}
+	tracker := newTGPipelineTracker("cinegram", func(data any) {
+		protocol.EmitPipelineCtx(ctx, data)
+	})
+	tracker.SetScanning(true, 0)
 
 	return s.run(ctx, func(ctx context.Context, client *telegram.Client) error {
 		protocol.EmitProgressCtx(ctx, 0.05, "正在获取消息列表...")
@@ -915,21 +919,35 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 		}
 
 		if len(queue) == 0 {
+			tracker.SetScanning(false, 0)
 			protocol.EmitProgressCtx(ctx, 1.0, "未找到可下载的媒体文件（可能消息已删除或低于过滤体积）")
-			protocol.EmitResultCtx(ctx, map[string]any{"imported": 0, "skipped": 0})
+			protocol.EmitResultCtx(ctx, map[string]any{"imported": 0, "skipped": 0, "pipeline": tracker.Snapshot()})
 			return nil
 		}
 
 		existing := cv.CheckExisting(refIDs)
 		var todo []jobItem
+		var todoSeeds []tgPipelineSeed
+		var skippedSeeds []tgPipelineSeed
 		for _, it := range queue {
+			var sz int64
+			if med, ok := it.msg.Media.(*tg.MessageMediaDocument); ok {
+				if d, okD := med.Document.(*tg.Document); okD {
+					sz = d.Size
+				}
+			}
+			seed := tgPipelineSeed{ID: it.refID, Name: it.title, Size: sz}
 			if !existing[it.refID] {
 				todo = append(todo, it)
+				todoSeeds = append(todoSeeds, seed)
+			} else {
+				skippedSeeds = append(skippedSeeds, seed)
 			}
 		}
+		tracker.InitItems(todoSeeds, skippedSeeds)
 		if len(todo) == 0 {
 			protocol.EmitProgressCtx(ctx, 1.0, fmt.Sprintf("所有选中媒体均已入库（共跳过 %d 条）", len(queue)))
-			protocol.EmitResultCtx(ctx, map[string]any{"imported": 0, "skipped": len(queue)})
+			protocol.EmitResultCtx(ctx, map[string]any{"imported": 0, "skipped": len(queue), "pipeline": tracker.Snapshot()})
 			return nil
 		}
 
@@ -992,12 +1010,22 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 					dlTimeout = 15 * time.Minute
 				}
 			}
+			dlDetail := "图片拉取"
+			if !isPhoto {
+				if fileSize > 0 {
+					dlDetail = fmt.Sprintf("多线程(%d)拉取 · %s", fileThreads, fmtTGSize(fileSize))
+				} else {
+					dlDetail = fmt.Sprintf("多线程(%d)拉取", fileThreads)
+				}
+			}
+			tracker.UpdateItem(it.refID, "download", "running", dlDetail, 0, fileSize, "", true)
 			protocol.EmitProgressCtx(ctx, pct, fmt.Sprintf("多线程(%d)下载 %d/%d: %s", fileThreads, i+1, len(todo), it.title))
 			outPath := filepath.Join(tmpDir, fmt.Sprintf("%d_%s", it.msg.ID, filepath.Base(it.title)))
 			dlCtx, dlCancel := context.WithTimeout(ctx, dlTimeout)
 			_, err := dl.Download(client.API(), loc).WithThreads(fileThreads).ToPath(dlCtx, outPath)
 			dlCancel()
 			if err != nil {
+				tracker.UpdateItem(it.refID, "download", "failed", "Telegram 拉取失败", 0, fileSize, err.Error(), true)
 				protocol.EmitLogCtx(ctx, fmt.Sprintf("下载失败 %s: %v", it.title, err))
 				_ = os.Remove(outPath)
 				continue
@@ -1027,16 +1055,25 @@ func (s *SessionClient) DownloadAndImport(ctx context.Context, chatID string, ms
 				Vectorize:       true,
 				DurationSeconds: it.dur,
 			}
+			var localSize int64
+			if st, stErr := os.Stat(outPath); stErr == nil {
+				localSize = st.Size()
+			}
+			tracker.UpdateItem(it.refID, "upload", "running", "上传至 CineVec 并触发预处理/向量索引…", localSize, localSize, "", true)
 			if err := cv.UploadImport(outPath, meta); err != nil {
+				tracker.UpdateItem(it.refID, "upload", "failed", "导入本体失败", localSize, localSize, err.Error(), true)
 				protocol.EmitLogCtx(ctx, fmt.Sprintf("导入 CineVec 失败 %s: %v", it.title, err))
 			} else {
 				imported++
+				tracker.UpdateItem(it.refID, "done", "completed", "已入库", localSize, localSize, "", true)
 				protocol.EmitLogCtx(ctx, fmt.Sprintf("已导入: %s", it.title))
 			}
 			_ = os.Remove(outPath)
 		}
+		snap := tracker.Snapshot()
+		protocol.EmitPipelineCtx(ctx, snap)
 		protocol.EmitProgressCtx(ctx, 1.0, fmt.Sprintf("完成：成功导入 %d 条（跳过已存在 %d 条）", imported, len(queue)-len(todo)))
-		protocol.EmitResultCtx(ctx, map[string]any{"imported": imported, "skipped": len(queue) - len(todo)})
+		protocol.EmitResultCtx(ctx, map[string]any{"imported": imported, "skipped": len(queue) - len(todo), "pipeline": snap})
 		return nil
 	})
 }

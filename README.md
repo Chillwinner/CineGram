@@ -200,6 +200,9 @@ flowchart LR
 
 ## 📝 Changelog
 
+### 2026/12/24 (`v1.2`)
+- **Live 4-Stage Import Pipeline Telemetry**: `download_import` and `download_links` now emit structured `pipeline` NDJSON events (`Scan Queue → Fetch Media → Import Core → Indexed`) so CineVec displays per-file download threads/size, upload progress, and inline failure details in real time.
+
 ### 2026/12/22 (`v1.1`)
 - **Clean Plot/Synopsis Extraction**: Automatically strips extracted `#hashtags` from message captions and stores the remaining prose cleanly into CineVec's `description` field for semantic plot search.
 - **Album & Preceding Text Inheritance**: When importing selected videos or direct `t.me/...` links, automatically fetches neighbor messages so videos without captions inherit their album caption or immediately preceding plain-text intro post (within 120s).
